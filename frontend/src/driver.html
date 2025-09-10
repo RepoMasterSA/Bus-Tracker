@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bus Driver GPS Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #007bff;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .location-display {
+            background: #f8f9fa;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .location-display .label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .location-display .value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #0056b3;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #545b62;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #1e7e34;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #c82333;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.tracking {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .settings {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .settings h3 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1rem;
+        }
+
+        .interval-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .interval-controls input {
+            width: 80px;
+            margin: 0;
+        }
+
+        .logs {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+
+        .log-entry.success {
+            color: #28a745;
+        }
+
+        .log-entry.error {
+            color: #dc3545;
+        }
+
+        .log-entry.info {
+            color: #007bff;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 8px;
+            }
+            
+            .header {
+                padding: 15px;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚌 Driver GPS</h1>
+            <p>Real-time location tracking</p>
+        </div>
+        
+        <div class="content">
+            <div id="status" class="status disconnected">
+                Disconnected
+            </div>
+
+            <div class="form-group">
+                <label for="busSelect">Select Bus:</label>
+                <select id="busSelect">
+                    <option value="">Loading buses...</option>
+                </select>
+            </div>
+
+            <div class="location-display">
+                <div class="label">Current Location</div>
+                <div id="locationValue" class="value">Not available</div>
+            </div>
+
+            <div class="settings">
+                <h3>Tracking Settings</h3>
+                <div class="interval-controls">
+                    <label for="interval">Update every:</label>
+                    <input type="number" id="interval" value="10" min="5" max="300">
+                    <span>seconds</span>
+                </div>
+                <div style="margin-top:10px; display:flex; align-items:center; gap:10px;">
+                    <input type="checkbox" id="autoStart" checked>
+                    <label for="autoStart" style="margin:0;">Auto-start tracking on load</label>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="startBtn" class="btn-success" disabled>Start Tracking</button>
+                <button id="stopBtn" class="btn-danger" disabled>Stop Tracking</button>
+            </div>
+
+            <div class="controls">
+                <button id="testBtn" class="btn-primary">Test Location</button>
+                <button id="clearBtn" class="btn-secondary">Clear Logs</button>
+            </div>
+
+            <div class="logs" id="logs">
+                <div class="log-entry info">Driver GPS Tracker initialized</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        class DriverTracker {
+            constructor() {
+                this.socket = null;
+                this.isTracking = false;
+                this.watchId = null;
+                this.interval = 10; // seconds
+                this.buses = [];
+                this.currentLocation = null;
+                this.autoStart = true;
+                this.intervalTimer = null;
+                this.wakeLock = null;
+                
+                this.initializeElements();
+                this.loadBuses();
+                this.setupEventListeners();
+                this.loadFromStorage();
+                this.applyUrlParams();
+                this.tryAutoStart();
+            }
+
+            initializeElements() {
+                this.statusEl = document.getElementById('status');
+                this.busSelect = document.getElementById('busSelect');
+                this.locationValue = document.getElementById('locationValue');
+                this.intervalInput = document.getElementById('interval');
+                this.autoStartInput = document.getElementById('autoStart');
+                this.startBtn = document.getElementById('startBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.testBtn = document.getElementById('testBtn');
+                this.clearBtn = document.getElementById('clearBtn');
+                this.logsEl = document.getElementById('logs');
+            }
+
+            async loadBuses() {
+                try {
+                    const response = await fetch('http://localhost:4000/api/buses');
+                    this.buses = await response.json();
+                    
+                    this.busSelect.innerHTML = '<option value="">Select a bus...</option>';
+                    this.buses.forEach(bus => {
+                        const option = document.createElement('option');
+                        option.value = bus.id;
+                        option.textContent = `${bus.plate_number} - ${bus.route_name}`;
+                        this.busSelect.appendChild(option);
+                    });
+                    
+                    this.log('Buses loaded successfully', 'success');
+                    // If URL specified bus, keep it; else use stored selection
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const urlBus = urlParams.get('bus');
+                    if (!urlBus) {
+                        const storedBus = localStorage.getItem('driver.busId');
+                        if (storedBus && this.buses.some(b => String(b.id) === String(storedBus))) {
+                            this.busSelect.value = storedBus;
+                        }
+                    }
+                    this.updateButtonStates();
+                } catch (error) {
+                    this.log('Failed to load buses: ' + error.message, 'error');
+                }
+            }
+
+            setupEventListeners() {
+                this.busSelect.addEventListener('change', () => {
+                    localStorage.setItem('driver.busId', this.busSelect.value || '');
+                    this.updateButtonStates();
+                });
+
+                this.intervalInput.addEventListener('change', (e) => {
+                    this.interval = Math.max(5, Math.min(300, parseInt(e.target.value) || 10));
+                    localStorage.setItem('driver.interval', String(this.interval));
+                });
+
+                this.autoStartInput.addEventListener('change', (e) => {
+                    this.autoStart = !!e.target.checked;
+                    localStorage.setItem('driver.autoStart', this.autoStart ? '1' : '0');
+                });
+
+                this.startBtn.addEventListener('click', () => this.startTracking());
+                this.stopBtn.addEventListener('click', () => this.stopTracking());
+                this.testBtn.addEventListener('click', () => this.testLocation());
+                this.clearBtn.addEventListener('click', () => this.clearLogs());
+            }
+
+            loadFromStorage() {
+                const storedInterval = parseInt(localStorage.getItem('driver.interval'));
+                if (!isNaN(storedInterval)) {
+                    this.interval = Math.max(5, Math.min(300, storedInterval));
+                    this.intervalInput.value = this.interval;
+                }
+                const storedAuto = localStorage.getItem('driver.autoStart');
+                if (storedAuto !== null) {
+                    this.autoStart = storedAuto === '1';
+                    this.autoStartInput.checked = this.autoStart;
+                }
+            }
+
+            applyUrlParams() {
+                const params = new URLSearchParams(window.location.search);
+                const pBus = params.get('bus');
+                const pInterval = params.get('interval');
+                const pAuto = params.get('autoStart');
+                if (pBus) {
+                    this.busSelect.value = pBus;
+                    localStorage.setItem('driver.busId', this.busSelect.value);
+                }
+                if (pInterval && !isNaN(parseInt(pInterval))) {
+                    this.interval = Math.max(5, Math.min(300, parseInt(pInterval)));
+                    this.intervalInput.value = this.interval;
+                    localStorage.setItem('driver.interval', String(this.interval));
+                }
+                if (pAuto !== null) {
+                    this.autoStart = pAuto === '1' || pAuto.toLowerCase() === 'true';
+                    this.autoStartInput.checked = this.autoStart;
+                    localStorage.setItem('driver.autoStart', this.autoStart ? '1' : '0');
+                }
+            }
+
+            async tryAutoStart() {
+                // Auto-start if enabled and bus selected
+                const busSelected = this.busSelect.value !== '' || localStorage.getItem('driver.busId');
+                if (this.autoStart && busSelected) {
+                    // Defer to ensure buses loaded and UI ready
+                    setTimeout(() => this.startTracking(), 500);
+                }
+            }
+
+            connectSocket() {
+                if (this.socket) {
+                    this.socket.disconnect();
+                }
+
+                this.socket = io('http://localhost:4000');
+                
+                this.socket.on('connect', () => {
+                    this.log('Connected to server', 'success');
+                    this.updateStatus('connected', 'Connected');
+                    this.updateButtonStates();
+                });
+
+                this.socket.on('disconnect', () => {
+                    this.log('Disconnected from server', 'error');
+                    this.updateStatus('disconnected', 'Disconnected');
+                    this.updateButtonStates();
+                });
+
+                this.socket.on('error', (error) => {
+                    this.log('Socket error: ' + error.message, 'error');
+                });
+            }
+
+            startTracking() {
+                if (!this.busSelect.value) {
+                    alert('Please select a bus first');
+                    return;
+                }
+
+                if (!navigator.geolocation) {
+                    alert('Geolocation is not supported by this browser');
+                    return;
+                }
+
+                this.connectSocket();
+                
+                const options = {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                };
+
+                this.watchId = navigator.geolocation.watchPosition(
+                    (position) => this.handleLocationUpdate(position),
+                    (error) => this.handleLocationError(error),
+                    options
+                );
+
+                // Also send on a fixed interval using last known coordinates
+                this.clearIntervalTimer();
+                this.intervalTimer = setInterval(() => this.sendLocationUpdate(), this.interval * 1000);
+
+                // Request wake lock if available to keep screen on
+                this.requestWakeLock();
+
+                this.isTracking = true;
+                this.updateStatus('tracking', 'Tracking Active');
+                this.updateButtonStates();
+                this.log('Started location tracking', 'success');
+            }
+
+            stopTracking() {
+                if (this.watchId) {
+                    navigator.geolocation.clearWatch(this.watchId);
+                    this.watchId = null;
+                }
+
+                if (this.socket) {
+                    this.socket.disconnect();
+                    this.socket = null;
+                }
+
+                this.clearIntervalTimer();
+                this.releaseWakeLock();
+
+                this.isTracking = false;
+                this.updateStatus('disconnected', 'Stopped');
+                this.updateButtonStates();
+                this.log('Stopped location tracking', 'info');
+            }
+
+            clearIntervalTimer() {
+                if (this.intervalTimer) {
+                    clearInterval(this.intervalTimer);
+                    this.intervalTimer = null;
+                }
+            }
+
+            handleLocationUpdate(position) {
+                this.currentLocation = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                    accuracy: position.coords.accuracy
+                };
+
+                this.updateLocationDisplay();
+                this.sendLocationUpdate();
+            }
+
+            handleLocationError(error) {
+                let message = 'Unknown error';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        message = 'Location access denied by user';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        message = 'Location information unavailable';
+                        break;
+                    case error.TIMEOUT:
+                        message = 'Location request timed out';
+                        break;
+                }
+                
+                this.log('Location error: ' + message, 'error');
+                this.updateLocationDisplay('Error: ' + message);
+            }
+
+            updateLocationDisplay(error = null) {
+                if (error) {
+                    this.locationValue.textContent = error;
+                    return;
+                }
+
+                if (this.currentLocation) {
+                    this.locationValue.textContent = 
+                        `${this.currentLocation.lat.toFixed(6)}, ${this.currentLocation.lng.toFixed(6)}`;
+                } else {
+                    this.locationValue.textContent = 'Not available';
+                }
+            }
+
+            async sendLocationUpdate() {
+                if (!this.currentLocation || !this.busSelect.value) return;
+
+                const data = {
+                    bus_id: parseInt(this.busSelect.value),
+                    lat: this.currentLocation.lat,
+                    lng: this.currentLocation.lng
+                };
+
+                try {
+                    if (this.socket && this.socket.connected) {
+                        // Use Socket.IO
+                        this.socket.emit('location_update', data);
+                        this.log(`Location sent via Socket.IO: ${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}`, 'success');
+                    } else {
+                        // Fallback to HTTP POST
+                        const response = await fetch('http://localhost:4000/api/locations/push', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(data)
+                        });
+
+                        if (response.ok) {
+                            this.log(`Location sent via HTTP: ${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}`, 'success');
+                        } else {
+                            throw new Error('HTTP request failed');
+                        }
+                    }
+                } catch (error) {
+                    this.log('Failed to send location: ' + error.message, 'error');
+                }
+            }
+
+            async testLocation() {
+                // Simulate Mumbai location for testing
+                this.currentLocation = {
+                    lat: 19.0760 + (Math.random() - 0.5) * 0.01,
+                    lng: 72.8777 + (Math.random() - 0.5) * 0.01,
+                    accuracy: 10
+                };
+
+                this.updateLocationDisplay();
+                
+                if (this.busSelect.value) {
+                    await this.sendLocationUpdate();
+                } else {
+                    this.log('Please select a bus to test location', 'error');
+                }
+            }
+
+            updateStatus(type, text) {
+                this.statusEl.className = `status ${type}`;
+                this.statusEl.textContent = text;
+            }
+
+            updateButtonStates() {
+                const hasBus = this.busSelect.value !== '';
+                const isConnected = this.socket && this.socket.connected;
+                
+                this.startBtn.disabled = !hasBus || this.isTracking;
+                this.stopBtn.disabled = !this.isTracking;
+                this.testBtn.disabled = !hasBus;
+            }
+
+            log(message, type = 'info') {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${type}`;
+                logEntry.textContent = `[${timestamp}] ${message}`;
+                
+                this.logsEl.appendChild(logEntry);
+                this.logsEl.scrollTop = this.logsEl.scrollHeight;
+
+                // Keep only last 50 log entries
+                while (this.logsEl.children.length > 50) {
+                    this.logsEl.removeChild(this.logsEl.firstChild);
+                }
+            }
+
+            clearLogs() {
+                this.logsEl.innerHTML = '<div class="log-entry info">Logs cleared</div>';
+            }
+
+            async requestWakeLock() {
+                try {
+                    if ('wakeLock' in navigator && navigator.wakeLock.request) {
+                        this.wakeLock = await navigator.wakeLock.request('screen');
+                        this.log('Wake lock acquired', 'info');
+                        document.addEventListener('visibilitychange', async () => {
+                            if (document.visibilityState === 'visible' && this.isTracking) {
+                                try { this.wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+                            }
+                        });
+                    }
+                } catch (e) {
+                    this.log('Wake lock failed: ' + e.message, 'error');
+                }
+            }
+
+            async releaseWakeLock() {
+                try {
+                    if (this.wakeLock) {
+                        await this.wakeLock.release();
+                        this.wakeLock = null;
+                        this.log('Wake lock released', 'info');
+                    }
+                } catch {}
+            }
+        }
+
+        // Initialize the tracker when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new DriverTracker();
+        });
+    </script>
+</body>
+</html>
+
